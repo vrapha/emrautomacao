@@ -566,7 +566,7 @@ async function salvarQuestoes(questoes) {
     // Larguras
     COLUNAS.forEach(function(col, i) {
       if (larguras[col]) {
-        aba.getColumn(i).format.columnWidth = larguras[col];
+        aba.getRangeByIndexes(0, i, 1, 1).format.columnWidth = larguras[col];
       }
     });
 

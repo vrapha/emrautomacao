@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>EMR Extrator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
+body { background: #0d0f14; color: #e8eaf0; padding: 20px; overflow-x: hidden; }
+h2 { font-size: 17px; font-weight: 600; color: #4ade80; margin-bottom: 4px; }
+.sub { font-size: 11px; color: #6b7280; margin-bottom: 16px; }
+.section-title { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-top: 16px; }
+
+.field { margin-bottom: 10px; }
+label.lbl { display: block; font-size: 11px; color: #9ca3af; margin-bottom: 4px; font-weight: 500; }
+input[type=text], select {
+  width: 100%; padding: 8px 11px; background: #1a1e28; border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 8px; color: #e8eaf0; font-size: 13px; outline: none; transition: border-color 0.15s;
+}
+input[type=text]:focus, select:focus { border-color: #4ade80; }
+
+.filtro-box {
+  background: rgba(74,222,128,0.05);
+  border: 1px solid rgba(74,222,128,0.2);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 0;
+}
+.filtro-box label.lbl { color: #4ade80; }
+.filtro-box input[type=text] { border-color: rgba(74,222,128,0.3); }
+.filtro-box input[type=text]:focus { border-color: #4ade80; }
+.filtro-hint { font-size: 10px; color: #6b7280; margin-top: 5px; line-height: 1.5; }
+.filtro-preview { display: none; font-size: 10px; color: #4ade80; margin-top: 5px; font-weight: 600; }
+.filtro-preview.show { display: block; }
+
+.prof-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+.prof-row { background: #1a1e28; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; padding: 12px; position: relative; }
+.prof-remove { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #4b5563; cursor: pointer; font-size: 14px; }
+.prof-remove:hover { color: #f87171; }
+
+.assignment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
+.assignment-col { display: flex; flex-direction: column; gap: 5px; }
+.assignment-label { font-size: 10px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+
+.add-prof-btn { display: flex; align-items: center; gap: 6px; background: none; border: 1px dashed rgba(74,222,128,0.3); border-radius: 8px; color: #4ade80; font-size: 12px; font-weight: 600; padding: 10px; cursor: pointer; width: 100%; justify-content: center; margin-top: 10px; transition: all 0.15s; }
+.add-prof-btn:hover { border-color: #4ade80; background: rgba(74,222,128,0.05); }
+
+.divider { height: 1px; background: rgba(255,255,255,0.06); margin: 20px 0; }
+.upload-btn { display: block; width: 100%; padding: 20px; border: 2px dashed rgba(74,222,128,0.4); border-radius: 10px; background: rgba(74,222,128,0.03); text-align: center; cursor: pointer; color: #e8eaf0; transition: all 0.15s; }
+.upload-btn:hover { border-color: #4ade80; background: rgba(74,222,128,0.08); }
+.upload-btn input[type=file] { display: none; }
+
+.finfo { display: none; align-items: center; gap: 10px; background: #1a1e28; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; margin-top: 10px; }
+.finfo.show { display: flex; }
+.fname { font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.btn { width: 100%; padding: 12px; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+.bp { background: #4ade80; color: #0d0f14; }
+.bp:hover:not([disabled]) { background: #22c55e; }
+.bp[disabled] { opacity: 0.4; cursor: not-allowed; }
+.bc { background: transparent; color: #6b7280; border: 1px solid rgba(255,255,255,0.1); }
+
+.prog { display: none; margin-top: 15px; }
+.prog.show { display: block; }
+.pbar { height: 4px; background: #1a1e28; border-radius: 10px; overflow: hidden; margin-top: 5px; }
+.pfill { height: 100%; background: #4ade80; width: 0%; transition: width 0.3s; }
+.err { display: none; padding: 10px; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); border-radius: 7px; color: #f87171; font-size: 11px; margin-top: 10px; white-space: pre-line; }
+.err.show { display: block; }
+.success { display: none; padding: 10px; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); border-radius: 7px; color: #4ade80; font-size: 12px; margin-top: 10px; text-align: center; font-weight: 600; }
+.success.show { display: block; }
+</style>
+</head>
+<body>
+
+<h2>📊 EMR Extrator</h2>
+<p class="sub">Selecione a área e atribua os professores por blocos de questões.</p>
+
+<div class="field">
+  <label class="lbl">Grande Área Oficial</label>
+  <select id="ga">
+    <option value="">Selecione...</option>
+    <option value="Cirurgia">Cirurgia</option>
+    <option value="Clínica Médica">Clínica Médica</option>
+    <option value="Geral">Geral</option>
+    <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+    <option value="Medicina Preventiva">Medicina Preventiva</option>
+    <option value="Pediatria">Pediatria</option>
+  </select>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">🎯 Filtro de Exportação (opcional)</div>
+<div class="filtro-box field">
+  <label class="lbl">Exportar apenas as questões:</label>
+  <input type="text" id="filtroExportar"
+         placeholder="Ex: 25  |  1-10  |  3, 7, 12-15, 25"
+         oninput="atualizarPreviewFiltro(this.value)">
+  <div class="filtro-hint">
+    Deixe vazio para exportar todas. Use vírgula e hífen para combinar:<br>
+    <strong style="color:#9ca3af">25</strong> → só a Q25 &nbsp;·&nbsp;
+    <strong style="color:#9ca3af">1-10</strong> → Q1 até Q10 &nbsp;·&nbsp;
+    <strong style="color:#9ca3af">3, 7, 20-25</strong> → Q3, Q7 e Q20 a Q25
+  </div>
+  <div class="filtro-preview" id="filtroPreview"></div>
+</div>
+
+<div class="divider"></div>
+
+<div class="section-title">👨‍🏫 Atribuição de Professores</div>
+<div class="prof-list" id="profList"></div>
+<button class="add-prof-btn" onclick="adicionarProfessor()">＋ Adicionar Novo Bloco</button>
+
+<datalist id="lista-professores">
+  <option value="Ana Beatriz"><option value="Amadeu Marinho"><option value="Amanda Truta"><option value="André Lafayette">
+  <option value="Arthur Régis"><option value="Bruna Holanda"><option value="Caio Atanasio"><option value="Caio Pares">
+  <option value="Camila Firme"><option value="Catarina Braga"><option value="Carlos Piscoya"><option value="Dahra Teles">
+  <option value="Débora Leite"><option value="Danilo de Holanda"><option value="Filipe Marinho"><option value="Francilberto Souza">
+  <option value="Gabriel Melo"><option value="Gabrielle Souza"><option value="George Carvalho"><option value="Henrique Nascimento">
+  <option value="Igor Melo"><option value="Jéssica Cesario"><option value="João Manoel"><option value="Juliana Amorim">
+  <option value="Lucas Reis"><option value="Mariana Muniz"><option value="Marcos Paixão"><option value="Mariana Silva">
+  <option value="Nathalia Almeida"><option value="Matheus Brandt"><option value="Mylena Medeiros"><option value="Rafael Viana">
+  <option value="Raphael Burlamaqui"><option value="Raphaella Leite"><option value="Rebecca Castelo Branco"><option value="Rhaissa Holanda">
+  <option value="Rodrigo Suassuna"><option value="Suzana Leite"><option value="Thais Rodrigues"><option value="Thiago Arruda">
+  <option value="Thiago Oliveira"><option value="Thiago Silva"><option value="Valeria Lafayette">
+</datalist>
+
+<div class="divider"></div>
+
+<label class="upload-btn" id="uploadLabel">
+  <input type="file" id="fi" accept=".pptx">
+  <span style="font-size:24px">📂</span><br>
+  <span style="font-weight:600">Selecionar arquivo .pptx</span>
+</label>
+
+<div class="finfo" id="finfo">
+  <span class="fname" id="fname"></span>
+  <span style="font-size:10px; color:#6b7280" id="fsize"></span>
+</div>
+
+<div class="err" id="err"></div>
+<div class="success" id="success"></div>
+
+<div class="prog" id="prog">
+  <div style="font-size:11px; color:#9ca3af" id="plabel">Aguarde...</div>
+  <div class="pbar"><div class="pfill" id="pfill"></div></div>
+</div>
+
+<button class="btn bp" id="btnOk" disabled onclick="iniciarExtracao()">⚡ Iniciar Extração</button>
+<button class="btn bc" onclick="limparPlanilha()">🗑️ Limpar Planilha</button>
+
+<script>
+// ─── Inicialização do Office.js ──────────────────────────────────────────────
+Office.onReady(function(info) {
+  // Add-in pronto para uso
+});
+
+// ─── Colunas ─────────────────────────────────────────────────────────────────
+var COLUNAS = [
+  'banca','ano','tipo_de_prova','codigo','enunciado',
+  'alternativa_correta','anulada',
+  'alternativa_a','alternativa_b','alternativa_c','alternativa_d','alternativa_e',
+  'imagem','codigo_vimeo','dica_emr','inverter_comentario','descricao_comentario',
+  'justificativa_alternativa_a','justificativa_alternativa_b',
+  'justificativa_alternativa_c','justificativa_alternativa_d',
+  'justificativa_alternativa_e',
+  'nome_professor_comentario','nome_professor_video','grande_area_oficial',
+  'especialidade','assunto'
+];
+
+var larguras = {
+  banca:80, ano:60, tipo_de_prova:100, codigo:180, enunciado:300,
+  alternativa_correta:80, anulada:70,
+  alternativa_a:220, alternativa_b:220, alternativa_c:220, alternativa_d:220, alternativa_e:120,
+  imagem:70, codigo_vimeo:90, dica_emr:250, inverter_comentario:80, descricao_comentario:280,
+  justificativa_alternativa_a:200, justificativa_alternativa_b:200,
+  justificativa_alternativa_c:200, justificativa_alternativa_d:200, justificativa_alternativa_e:120,
+  nome_professor_comentario:160, nome_professor_video:150, grande_area_oficial:140,
+  especialidade:160, assunto:200
+};
+
+// ─── UI: Professores ─────────────────────────────────────────────────────────
+var profCount = 0;
+
+function adicionarProfessor() {
+  profCount++;
+  var id = 'prof' + profCount;
+  var div = document.createElement('div');
+  div.className = 'prof-row';
+  div.id = id;
+  div.innerHTML =
+    '<button class="prof-remove" onclick="removerProfessor(\'' + id + '\')">✕</button>' +
+    '<div class="field" style="margin-bottom:8px">' +
+      '<label class="lbl">Range de Questões (ex: 1-10, 15)</label>' +
+      '<input type="text" class="range-geral" placeholder="ex: 1-10 ou deixe vazio para todas">' +
+    '</div>' +
+    '<div class="assignment-grid">' +
+      '<div class="assignment-col">' +
+        '<span class="assignment-label">Prof. Comentário</span>' +
+        '<input type="text" class="prof-nome-com" list="lista-professores" placeholder="Nome...">' +
+      '</div>' +
+      '<div class="assignment-col">' +
+        '<span class="assignment-label">Prof. Vídeo</span>' +
+        '<input type="text" class="prof-nome-vid" list="lista-professores" placeholder="Nome...">' +
+      '</div>' +
+    '</div>';
+  document.getElementById('profList').appendChild(div);
+}
+
+function removerProfessor(id) {
+  var el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+adicionarProfessor();
+
+// ─── Parse de Range ───────────────────────────────────────────────────────────
+function parseRange(str) {
+  var nums = {};
+  if (!str || !str.trim()) return null;
+  var partes = str.split(',');
+  for (var i = 0; i < partes.length; i++) {
+    var p = partes[i].trim();
+    var m = p.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (m) {
+      for (var n = parseInt(m[1]); n <= parseInt(m[2]); n++) nums[n] = true;
+    } else if (/^\d+$/.test(p)) {
+      nums[parseInt(p)] = true;
+    }
+  }
+  return nums;
+}
+
+// ─── Preview do filtro ────────────────────────────────────────────────────────
+function atualizarPreviewFiltro(val) {
+  var preview = document.getElementById('filtroPreview');
+  if (!val || !val.trim()) { preview.classList.remove('show'); return; }
+  var nums = parseRange(val);
+  if (!nums) { preview.classList.remove('show'); return; }
+  var lista = Object.keys(nums).map(Number).sort(function(a, b) { return a - b; });
+  if (lista.length === 0) { preview.classList.remove('show'); return; }
+  preview.textContent = lista.length === 1
+    ? '✔ Exportando apenas a questão ' + lista[0]
+    : '✔ Exportando ' + lista.length + ' questões: Q' + lista.join(', Q');
+  preview.classList.add('show');
+}
+
+function lerProfessores() {
+  var list = [];
+  var rows = document.querySelectorAll('.prof-row');
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    list.push({
+      range:   parseRange(row.querySelector('.range-geral').value),
+      nomeCom: row.querySelector('.prof-nome-com').value.trim(),
+      nomeVid: row.querySelector('.prof-nome-vid').value.trim()
+    });
+  }
+  return list;
+}
+
+function resolverProfessores(qIdx, lista) {
+  var res = { com: '', vid: '' };
+  for (var i = 0; i < lista.length; i++) {
+    var item    = lista[i];
+    var noRange = item.range === null;
+    var inRange = item.range !== null && item.range[qIdx] === true;
+    if (noRange || inRange) {
+      if (!res.com && item.nomeCom) res.com = item.nomeCom;
+      if (!res.vid && item.nomeVid) res.vid = item.nomeVid;
+    }
+  }
+  return res;
+}
+
+// ─── Extração XML PPTX ───────────────────────────────────────────────────────
+function getSlideOrder(arquivos) {
+  var prsXml  = arquivos['ppt/presentation.xml'] || '';
+  var prsRels = arquivos['ppt/_rels/presentation.xml.rels'] || '';
+  var ridMap  = {};
+  var relMatches = prsRels.match(/Id="(rId\d+)"[^>]*Target="([^"]+)"/g) || [];
+  for (var i = 0; i < relMatches.length; i++) {
+    var p = relMatches[i].match(/Id="(rId\d+)"[^>]*Target="([^"]+)"/);
+    if (p) ridMap[p[1]] = p[2];
+  }
+  var rids       = prsXml.match(/<p:sldId\b[^>]*r:id="(rId\d+)"/g) || [];
+  var slideFiles = [];
+  for (var j = 0; j < rids.length; j++) {
+    var rid    = rids[j].match(/r:id="(rId\d+)"/)[1];
+    var target = ridMap[rid] || '';
+    if (target.indexOf('slides/slide') !== -1) slideFiles.push('ppt/' + target);
+  }
+  slideFiles.sort(function(a, b) {
+    return parseInt(a.match(/slide(\d+)/)[1]) - parseInt(b.match(/slide(\d+)/)[1]);
+  });
+  return slideFiles;
+}
+
+function extrairMetadados(slideFiles, arquivos) {
+  var meta  = { banca: '', ano: '', tipo: '' };
+  var limit = Math.min(3, slideFiles.length);
+  for (var i = 0; i < limit; i++) {
+    if (meta.banca) break;
+    var texts = (arquivos[slideFiles[i]] || '').match(/<a:t>([^<]+)<\/a:t>/g) || [];
+    for (var j = 0; j < texts.length; j++) {
+      var txt = texts[j].replace(/<[^>]+>/g, '').trim();
+      var m   = txt.match(/^([A-Z]{2,})\s+(\d{4})\s+(.+)$/);
+      if (m && !meta.banca) { meta.banca = m[1]; meta.ano = m[2]; meta.tipo = m[3]; }
+    }
+  }
+  return meta;
+}
+
+function getShapeText(xml, shapeName) {
+  var shapes = xml.match(/<p:sp\b[\s\S]*?<\/p:sp>/g) || [];
+  for (var i = 0; i < shapes.length; i++) {
+    if (shapes[i].indexOf('name="' + shapeName + '"') !== -1) {
+      var partes = shapes[i].match(/<a:t>([^<]*)<\/a:t>/g) || [];
+      var txt = '';
+      for (var j = 0; j < partes.length; j++) txt += partes[j].replace(/<[^>]+>/g, '');
+      return txt.trim();
+    }
+  }
+  return '';
+}
+
+function getAlternativas(xml) {
+  var shapes = xml.match(/<p:sp\b[\s\S]*?<\/p:sp>/g) || [];
+  for (var i = 0; i < shapes.length; i++) {
+    if (shapes[i].indexOf('name="alternativas"') !== -1) {
+      var paras  = shapes[i].match(/<a:p\b[\s\S]*?<\/a:p>/g) || [];
+      var result = [];
+      for (var j = 0; j < paras.length; j++) {
+        var tokens = paras[j].match(/<a:t>([^<]*)<\/a:t>/g) || [];
+        var linha  = '';
+        for (var k = 0; k < tokens.length; k++) linha += tokens[k].replace(/<[^>]+>/g, '');
+        linha = linha.trim();
+        if (linha !== '') result.push(linha);
+      }
+      return result;
+    }
+  }
+  return [];
+}
+
+function getNotas(slidePath, arquivos) {
+  var empty = { dica:'', resumo:'', just:{A:'',B:'',C:'',D:'',E:''}, resposta:'', especialidade:'', assunto:'', anulada_por_nota: false };
+  var slideNum = (slidePath.match(/slide(\d+)\.xml/) || [])[1];
+  if (!slideNum) return empty;
+
+  var relsXml = arquivos['ppt/slides/_rels/slide' + slideNum + '.xml.rels'] || '';
+  var notesM  = relsXml.match(/Type="[^"]*notesSlide"[^>]*Target="([^"]+)"/);
+  if (!notesM) return empty;
+
+  var notesFile  = notesM[1].replace(/\.\.\//g, '').split('/').pop();
+  var targetPath = 'ppt/notesSlides/' + notesFile;
+  var notesXml   = arquivos[targetPath];
+  if (!notesXml) return empty;
+
+  var tokens = notesXml.match(/<a:t>([^<]*)<\/a:t>/g) || [];
+  var partes  = [];
+  for (var i = 0; i < tokens.length; i++) partes.push(tokens[i].replace(/<[^>]+>/g, ''));
+  var fullText = partes.join(' ').replace(/\s+/g, ' ').trim();
+
+  function buscarSetor(texto, inicioRegex, finsRegex) {
+    var mi = texto.match(inicioRegex);
+    if (!mi) return '';
+    var resto  = texto.substring(mi.index + mi[0].length);
+    var mf     = resto.match(finsRegex);
+    return (mf ? resto.substring(0, mf.index) : resto).trim();
+  }
+
+  var reDica   = /Dica\s+de\s+Prova:?/i;
+  var reResumo = /Resumo\s+do\s+Tema:?/i;
+  var reJustA  = /Coment[aá]rio\s+Alternativa\s+por\s+Alternativa:?/i;
+  var reJustB  = /Coment[aá]rio\s*:/i;
+  var reResp   = /Resposta\s+correta:?\s*Letra/i;
+  var reEsp    = /Especialidade:?/i;
+  var reAss    = /Assunto:?/i;
+
+  var reJust    = reJustA.test(fullText) ? reJustA : reJustB;
+  var fimDica   = new RegExp(reResumo.source + '|' + reJust.source, 'i');
+  var fimResumo = new RegExp(reJust.source, 'i');
+  var dica      = buscarSetor(fullText, reDica, fimDica);
+  var resumo    = buscarSetor(fullText, reResumo, fimResumo);
+  var blocoJust = buscarSetor(fullText, reJust, reResp);
+
+  var just   = { A:'', B:'', C:'', D:'', E:'' };
+  var letras = ['A','B','C','D','E'];
+  for (var l = 0; l < letras.length; l++) {
+    var letra = letras[l];
+    var re    = new RegExp('Letra\\s+' + letra + '[:\\s-]+([\\s\\S]*?)(?=Letra\\s+[A-E][:\\s-]|Resposta\\s+correta|$)', 'i');
+    var mj    = blocoJust.match(re);
+    if (mj) just[letra] = mj[1].trim();
+    just[letra] = just[letra].replace(/^Letra\s+[A-E][:\s-]+/i, '').trim();
+  }
+
+  var mResp            = fullText.match(/Resposta\s+correta\s*:?\s*Letra\s+([A-E])/i);
+  var anulada_por_nota = !mResp && /Resposta\s+correta\s*:?[^A-E]*anulada/i.test(fullText);
+  var fimEsp           = new RegExp(reAss.source + '|' + reDica.source, 'i');
+
+  return {
+    dica: dica, resumo: resumo, just: just,
+    resposta: mResp ? mResp[1].toUpperCase() : '',
+    especialidade: buscarSetor(fullText, reEsp, fimEsp),
+    assunto:       buscarSetor(fullText, reAss, reDica),
+    anulada_por_nota: anulada_por_nota
+  };
+}
+
+function toSlug(str) {
+  return (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '')
+    .trim();
+}
+
+// ─── Montagem de Questões ─────────────────────────────────────────────────────
+function montarQuestoes(slideFiles, arquivos, meta, ga, profs) {
+  var questoesMap = {};
+  var ordem       = [];
+  var slides      = slideFiles.slice(2);
+
+  for (var s = 0; s < slides.length; s++) {
+    var path   = slides[s];
+    var xml    = arquivos[path] || '';
+    var codigo = getShapeText(xml, 'codigo');
+    if (!codigo) continue;
+
+    var notas     = getNotas(path, arquivos);
+    var enunciado = getShapeText(xml, 'enunciado').replace(/^\([^)]+\)\s*-\s*/, '');
+    var alts      = getAlternativas(xml);
+
+    if (!questoesMap[codigo]) {
+      questoesMap[codigo] = {
+        codigo: codigo, enunciado: enunciado, alts: alts,
+        gabarito: notas.resposta, dica: notas.dica, resumo: notas.resumo, just: notas.just,
+        anulada: (xml.indexOf('ANULADA') !== -1 || notas.anulada_por_nota) ? 'V' : 'F',
+        especialidade: notas.especialidade, assunto: notas.assunto
+      };
+      ordem.push(codigo);
+    } else {
+      var q = questoesMap[codigo];
+      if (enunciado && enunciado.length > 10) q.enunciado += ' ' + enunciado;
+      if (alts.length > 0 && q.alts.length === 0) q.alts = alts;
+      if (notas.resposta)         q.gabarito = notas.resposta;
+      if (notas.anulada_por_nota) q.anulada  = 'V';
+      if (notas.dica   && !q.dica)   q.dica   = notas.dica;
+      if (notas.resumo && !q.resumo) q.resumo = notas.resumo;
+      var letras2 = ['A','B','C','D','E'];
+      for (var ll = 0; ll < letras2.length; ll++) {
+        var lt = letras2[ll];
+        if (notas.just[lt] && !q.just[lt]) q.just[lt] = notas.just[lt];
+      }
+      if (notas.especialidade && !q.especialidade) q.especialidade = notas.especialidade;
+      if (notas.assunto       && !q.assunto)       q.assunto       = notas.assunto;
+    }
+  }
+
+  function inverterComentario(enunciado) {
+    var txt     = enunciado || '';
+    var partes  = txt.split(/[.?!]\s+/);
+    var comando = partes[partes.length - 1] || txt;
+    if (/verdadeir.{0,30}fals|fals.{0,30}verdadeir|assinalando.{0,5}v.{0,5}f|marque.{0,5}v.{0,5}f/i.test(comando)) return 'F';
+    var padroes = [
+      /incorreta/i, /incorretas/i, /incorreto/i, /incorretos/i,
+      /falsa/i, /falsas/i, /errada/i, /erradas/i,
+      /n[aã]o \w+ corret/i, /n[aã]o \w+ verdadeir/i, /n[aã]o \w+ adequad/i,
+      /assinale .*n[aã]o.{0,20}(corret|verdadeir|adequad)/i,
+      /qual .{0,40}n[aã]o (faz|é|est|corres|pertence|integra|compõe|comp)/i,
+      /qual .{0,15}n[aã]o.{0,20}(corret|verdadeir|adequad)/i,
+      /marque .*n[aã]o.{0,20}(corret|verdadeir|adequad)/i
+    ];
+    for (var i = 0; i < padroes.length; i++) { if (padroes[i].test(comando)) return 'V'; }
+    return 'F';
+  }
+
+  function limparTexto(str) { return (str || '').replace(/^[\s:]+/, '').trim(); }
+
+  var resultado = [];
+  for (var idx = 0; idx < ordem.length; idx++) {
+    var cod = ordem[idx];
+    var q   = questoesMap[cod];
+    var p   = resolverProfessores(idx + 1, profs);
+    resultado.push({
+      _numQuestao: idx + 1,
+      banca: '', ano: meta.ano, tipo_de_prova: '',
+      codigo: q.codigo, enunciado: q.enunciado,
+      alternativa_correta: q.gabarito, anulada: q.anulada,
+      alternativa_a: q.alts[0] || '', alternativa_b: q.alts[1] || '',
+      alternativa_c: q.alts[2] || '', alternativa_d: q.alts[3] || '',
+      alternativa_e: q.alts[4] || '',
+      dica_emr:             limparTexto(q.dica),
+      descricao_comentario: limparTexto(q.resumo),
+      inverter_comentario:  inverterComentario(q.enunciado),
+      justificativa_alternativa_a: limparTexto(q.just.A),
+      justificativa_alternativa_b: limparTexto(q.just.B),
+      justificativa_alternativa_c: limparTexto(q.just.C),
+      justificativa_alternativa_d: limparTexto(q.just.D),
+      justificativa_alternativa_e: limparTexto(q.just.E),
+      nome_professor_comentario: p.com,
+      nome_professor_video:      p.vid,
+      grande_area_oficial: (ga || '').trim(),
+      especialidade: toSlug(limparTexto(q.especialidade)),
+      assunto:       toSlug(limparTexto(q.assunto))
+    });
+  }
+  return resultado;
+}
+
+function aplicarFiltroExportacao(questoes) {
+  var filtro = parseRange(document.getElementById('filtroExportar').value);
+  if (!filtro) return questoes;
+  var filtradas = [];
+  for (var i = 0; i < questoes.length; i++) {
+    if (filtro[questoes[i]._numQuestao] === true) filtradas.push(questoes[i]);
+  }
+  return filtradas;
+}
+
+// ─── Salvar no Excel via Office.js ───────────────────────────────────────────
+async function salvarQuestoes(questoes) {
+  await Excel.run(async (context) => {
+    var sheets = context.workbook.worksheets;
+    sheets.load('items/name');
+    await context.sync();
+
+    var abaExistente = sheets.items.find(function(s) { return s.name === 'Questões'; });
+    var aba;
+    if (abaExistente) {
+      aba = abaExistente;
+      aba.getUsedRange().clear();
+    } else {
+      aba = sheets.add('Questões');
+    }
+    await context.sync();
+
+    // Cabeçalho
+    var headerRange = aba.getRangeByIndexes(0, 0, 1, COLUNAS.length);
+    headerRange.values = [COLUNAS];
+    headerRange.format.fill.color = '#FFF2CC';
+    headerRange.format.font.color = '#000000';
+    headerRange.format.font.bold  = true;
+    headerRange.format.font.size  = 11;
+    headerRange.format.font.name  = 'Arial';
+    headerRange.format.horizontalAlignment = 'Center';
+    headerRange.format.verticalAlignment   = 'Center';
+    headerRange.format.wrapText   = true;
+    headerRange.format.rowHeight  = 75;
+
+    // Dados
+    var rows = questoes.map(function(q) {
+      return COLUNAS.map(function(col) { return q[col] !== undefined ? q[col] : ''; });
+    });
+    var dataRange = aba.getRangeByIndexes(1, 0, rows.length, COLUNAS.length);
+    dataRange.values = rows;
+    dataRange.format.verticalAlignment = 'Top';
+    dataRange.format.font.size = 11;
+    dataRange.format.font.name = 'Arial';
+    dataRange.format.wrapText  = true;
+
+    // Larguras
+    COLUNAS.forEach(function(col, i) {
+      if (larguras[col]) {
+        aba.getColumn(i).format.columnWidth = larguras[col];
+      }
+    });
+
+    // Congela primeira linha
+    aba.freezeRows(1);
+
+    // Ativa a aba
+    aba.activate();
+
+    await context.sync();
+  });
+}
+
+// ─── Limpar Planilha ──────────────────────────────────────────────────────────
+async function limparPlanilha() {
+  if (!confirm('Apagar todos os dados da aba "Questões"?')) return;
+  try {
+    await Excel.run(async (context) => {
+      var sheets = context.workbook.worksheets;
+      sheets.load('items/name');
+      await context.sync();
+      var aba = sheets.items.find(function(s) { return s.name === 'Questões'; });
+      if (aba) {
+        aba.getUsedRange().clear();
+        await context.sync();
+      }
+    });
+    mostrarSucesso('✅ Planilha limpa com sucesso!');
+  } catch(e) {
+    mostrarErro('Erro ao limpar: ' + e.message);
+  }
+}
+
+// ─── Controles de UI ─────────────────────────────────────────────────────────
+var sf = null;
+
+document.getElementById('fi').onchange = function() {
+  var file = this.files[0];
+  if (!file) return;
+  sf = file;
+  document.getElementById('fname').textContent = file.name;
+  document.getElementById('fsize').textContent = (file.size / 1024).toFixed(0) + ' KB';
+  document.getElementById('finfo').classList.add('show');
+  document.getElementById('btnOk').disabled = false;
+  document.getElementById('err').classList.remove('show');
+  document.getElementById('success').classList.remove('show');
+};
+
+function updateProgress(txt, pct) {
+  document.getElementById('plabel').textContent = txt;
+  document.getElementById('pfill').style.width  = pct + '%';
+}
+
+function mostrarErro(msg) {
+  var el = document.getElementById('err');
+  el.textContent = msg;
+  el.classList.add('show');
+  document.getElementById('success').classList.remove('show');
+  document.getElementById('btnOk').disabled = false;
+  document.getElementById('prog').classList.remove('show');
+}
+
+function mostrarSucesso(msg) {
+  var el = document.getElementById('success');
+  el.textContent = msg;
+  el.classList.add('show');
+  document.getElementById('err').classList.remove('show');
+  document.getElementById('prog').classList.remove('show');
+  document.getElementById('btnOk').disabled = false;
+}
+
+// ─── Fluxo Principal ─────────────────────────────────────────────────────────
+function iniciarExtracao() {
+  if (!sf) return;
+  document.getElementById('btnOk').disabled = true;
+  document.getElementById('err').classList.remove('show');
+  document.getElementById('success').classList.remove('show');
+  document.getElementById('prog').classList.add('show');
+
+  var ga    = document.getElementById('ga').value;
+  var profs = lerProfessores();
+  var reader = new FileReader();
+
+  reader.onerror = function() { mostrarErro('Erro ao ler o arquivo. Tente novamente.'); };
+
+  reader.onload = function(e) {
+    updateProgress('Descompactando PPTX...', 20);
+
+    JSZip.loadAsync(e.target.result).then(function(zip) {
+      var promessas = [];
+      var xmls      = {};
+
+      zip.forEach(function(path, entry) {
+        if (/\.(xml|rels)$/.test(path)) {
+          promessas.push(entry.async('string').then(function(c) { xmls[path] = c; }));
+        }
+      });
+
+      Promise.all(promessas).then(function() {
+        updateProgress('Extraindo questões...', 50);
+
+        var dados;
+        try {
+          var slides = getSlideOrder(xmls);
+          if (slides.length === 0) { mostrarErro('Nenhum slide encontrado no arquivo.'); return; }
+
+          var meta = extrairMetadados(slides, xmls);
+          dados    = montarQuestoes(slides, xmls, meta, ga, profs);
+          dados    = aplicarFiltroExportacao(dados);
+
+          if (!dados || dados.length === 0) {
+            mostrarErro('Nenhuma questão encontrada para o filtro informado.\nVerifique os números e tente novamente.');
+            return;
+          }
+
+          for (var i = 0; i < dados.length; i++) delete dados[i]._numQuestao;
+
+        } catch (err) {
+          mostrarErro('Erro ao processar o PPTX:\n' + err.message);
+          return;
+        }
+
+        updateProgress('Salvando ' + dados.length + ' questão(ões) na planilha...', 80);
+
+        salvarQuestoes(dados).then(function() {
+          mostrarSucesso('✅ ' + dados.length + ' questão(ões) importada(s) com sucesso!');
+          updateProgress('Concluído!', 100);
+        }).catch(function(err) {
+          mostrarErro('Erro ao salvar na planilha:\n' + (err.message || String(err)));
+        });
+
+      }).catch(function(err) { mostrarErro('Erro ao descompactar o arquivo:\n' + err.message); });
+    }).catch(function(err) { mostrarErro('Arquivo inválido ou corrompido:\n' + err.message); });
+  };
+
+  reader.readAsArrayBuffer(sf);
+}
+</script>
+</body>
+</html>

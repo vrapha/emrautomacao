@@ -6,155 +6,471 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Arial, sans-serif; }
-body { background: #0d0f14; color: #e8eaf0; padding: 20px; overflow-x: hidden; }
-h2 { font-size: 17px; font-weight: 600; color: #4ade80; margin-bottom: 4px; }
-.sub { font-size: 11px; color: #6b7280; margin-bottom: 16px; }
-.section-title { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; margin-top: 16px; }
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0c10;
+  --surface: #111318;
+  --surface2: #181c24;
+  --border: rgba(255,255,255,0.07);
+  --border-green: rgba(74,222,128,0.25);
+  --green: #4ade80;
+  --green-dim: rgba(74,222,128,0.08);
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --red: #f87171;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ── SPLASH ── */
+#splash {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  z-index: 100;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#splash.hidden { opacity: 0; visibility: hidden; }
+
+.splash-logo {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.splash-title {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.3;
+}
+.splash-title span { color: var(--green); }
+
+.splash-sub {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  max-width: 220px;
+  line-height: 1.6;
+}
+
+.splash-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--green);
+  color: #050a08;
+  border: none;
+  border-radius: 8px;
+  padding: 13px 28px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+.splash-btn:hover { background: #22c55e; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(74,222,128,0.25); }
+.splash-btn:active { transform: translateY(0); }
+
+.splash-icon { font-size: 18px; }
+
+/* ── MAIN APP ── */
+#app {
+  display: none;
+  padding: 16px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+#app.visible { display: block; }
+#app.fade-in { opacity: 1; }
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.app-header-icon { font-size: 18px; }
+.app-header-title {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  letter-spacing: 0.5px;
+}
+.app-header-back {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 5px;
+  transition: all 0.15s;
+}
+.app-header-back:hover { color: var(--text); background: var(--surface2); }
+
+/* ── FIELDS ── */
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 
 .field { margin-bottom: 10px; }
-label.lbl { display: block; font-size: 11px; color: #9ca3af; margin-bottom: 4px; font-weight: 500; }
-input[type=text], select {
-  width: 100%; padding: 8px 11px; background: #1a1e28; border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 8px; color: #e8eaf0; font-size: 13px; outline: none; transition: border-color 0.15s;
+.lbl {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
 }
-input[type=text]:focus, select:focus { border-color: #4ade80; }
 
-.filtro-box {
-  background: rgba(74,222,128,0.05);
-  border: 1px solid rgba(74,222,128,0.2);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 0;
+input[type=text], select {
+  width: 100%;
+  padding: 8px 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  font-size: 12px;
+  font-family: var(--font-sans);
+  outline: none;
+  transition: border-color 0.15s;
 }
-.filtro-box label.lbl { color: #4ade80; }
-.filtro-box input[type=text] { border-color: rgba(74,222,128,0.3); }
-.filtro-box input[type=text]:focus { border-color: #4ade80; }
-.filtro-hint { font-size: 10px; color: #6b7280; margin-top: 5px; line-height: 1.5; }
-.filtro-preview { display: none; font-size: 10px; color: #4ade80; margin-top: 5px; font-weight: 600; }
+input[type=text]:focus, select:focus { border-color: var(--green); }
+select option { background: #1a1e28; }
+
+/* ── FILTRO ── */
+.filtro-box {
+  background: var(--green-dim);
+  border: 1px solid var(--border-green);
+  border-radius: 9px;
+  padding: 12px;
+}
+.filtro-box .lbl { color: var(--green); }
+.filtro-box input { border-color: rgba(74,222,128,0.2); }
+.filtro-box input:focus { border-color: var(--green); }
+.filtro-hint { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.6; }
+.filtro-preview { display: none; font-size: 10px; color: var(--green); margin-top: 5px; font-weight: 600; font-family: var(--font-mono); }
 .filtro-preview.show { display: block; }
 
-.prof-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
-.prof-row { background: #1a1e28; border: 1px solid rgba(255,255,255,0.08); border-radius: 9px; padding: 12px; position: relative; }
-.prof-remove { position: absolute; top: 8px; right: 8px; background: none; border: none; color: #4b5563; cursor: pointer; font-size: 14px; }
-.prof-remove:hover { color: #f87171; }
+/* ── PROFESSORES ── */
+.prof-list { display: flex; flex-direction: column; gap: 8px; }
+.prof-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+  position: relative;
+}
+.prof-remove {
+  position: absolute; top: 8px; right: 8px;
+  background: none; border: none;
+  color: var(--muted); cursor: pointer; font-size: 13px;
+  transition: color 0.15s;
+}
+.prof-remove:hover { color: var(--red); }
+.prof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.prof-col-label { font-size: 9px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
 
-.assignment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
-.assignment-col { display: flex; flex-direction: column; gap: 5px; }
-.assignment-label { font-size: 10px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+.add-prof-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: none;
+  border: 1px dashed var(--border-green);
+  border-radius: 8px;
+  color: var(--green);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  padding: 10px;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 8px;
+  transition: all 0.15s;
+}
+.add-prof-btn:hover { border-color: var(--green); background: var(--green-dim); }
 
-.add-prof-btn { display: flex; align-items: center; gap: 6px; background: none; border: 1px dashed rgba(74,222,128,0.3); border-radius: 8px; color: #4ade80; font-size: 12px; font-weight: 600; padding: 10px; cursor: pointer; width: 100%; justify-content: center; margin-top: 10px; transition: all 0.15s; }
-.add-prof-btn:hover { border-color: #4ade80; background: rgba(74,222,128,0.05); }
+/* ── UPLOAD ── */
+.upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1.5px dashed rgba(74,222,128,0.3);
+  border-radius: 10px;
+  background: var(--green-dim);
+  padding: 20px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+}
+.upload-label:hover { border-color: var(--green); background: rgba(74,222,128,0.12); }
+.upload-icon { font-size: 22px; }
+.upload-text { font-size: 12px; font-weight: 600; color: var(--text); }
+.upload-sub { font-size: 10px; color: var(--muted); }
 
-.divider { height: 1px; background: rgba(255,255,255,0.06); margin: 20px 0; }
-.upload-btn { display: block; width: 100%; padding: 20px; border: 2px dashed rgba(74,222,128,0.4); border-radius: 10px; background: rgba(74,222,128,0.03); text-align: center; cursor: pointer; color: #e8eaf0; transition: all 0.15s; }
-.upload-btn:hover { border-color: #4ade80; background: rgba(74,222,128,0.08); }
-.upload-btn input[type=file] { display: none; }
-
-.finfo { display: none; align-items: center; gap: 10px; background: #1a1e28; border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; margin-top: 10px; }
+.finfo {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  margin-top: 8px;
+}
 .finfo.show { display: flex; }
-.fname { font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fname { font-size: 11px; font-family: var(--font-mono); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--green); }
+.fsize { font-size: 10px; color: var(--muted); }
 
-.btn { width: 100%; padding: 12px; border: none; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 10px; }
-.bp { background: #4ade80; color: #0d0f14; }
-.bp:hover:not([disabled]) { background: #22c55e; }
-.bp[disabled] { opacity: 0.4; cursor: not-allowed; }
-.bc { background: transparent; color: #6b7280; border: 1px solid rgba(255,255,255,0.1); }
+/* ── BOTÕES PRINCIPAIS ── */
+.btn-extract {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  padding: 13px;
+  background: var(--green);
+  color: #050a08;
+  border: none;
+  border-radius: 9px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: all 0.2s;
+}
+.btn-extract:hover:not([disabled]) { background: #22c55e; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(74,222,128,0.2); }
+.btn-extract[disabled] { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
 
-.prog { display: none; margin-top: 15px; }
+.btn-clear {
+  width: 100%;
+  padding: 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 6px;
+  transition: all 0.15s;
+}
+.btn-clear:hover { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.05); }
+
+/* ── PROGRESSO ── */
+.prog { display: none; margin-top: 14px; }
 .prog.show { display: block; }
-.pbar { height: 4px; background: #1a1e28; border-radius: 10px; overflow: hidden; margin-top: 5px; }
-.pfill { height: 100%; background: #4ade80; width: 0%; transition: width 0.3s; }
-.err { display: none; padding: 10px; background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); border-radius: 7px; color: #f87171; font-size: 11px; margin-top: 10px; white-space: pre-line; }
+.prog-label { font-size: 11px; color: var(--muted); font-family: var(--font-mono); margin-bottom: 6px; }
+.pbar { height: 3px; background: var(--surface2); border-radius: 10px; overflow: hidden; }
+.pfill { height: 100%; background: var(--green); width: 0%; transition: width 0.3s ease; }
+
+/* ── FEEDBACK ── */
+.err {
+  display: none;
+  padding: 10px 12px;
+  background: rgba(248,113,113,0.07);
+  border: 1px solid rgba(248,113,113,0.2);
+  border-radius: 8px;
+  color: var(--red);
+  font-size: 11px;
+  margin-top: 10px;
+  white-space: pre-line;
+  font-family: var(--font-mono);
+}
 .err.show { display: block; }
-.success { display: none; padding: 10px; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.2); border-radius: 7px; color: #4ade80; font-size: 12px; margin-top: 10px; text-align: center; font-weight: 600; }
+
+.success {
+  display: none;
+  padding: 10px 12px;
+  background: var(--green-dim);
+  border: 1px solid var(--border-green);
+  border-radius: 8px;
+  color: var(--green);
+  font-size: 12px;
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
 .success.show { display: block; }
+
+.divider { height: 1px; background: var(--border); margin: 18px 0; }
 </style>
 </head>
 <body>
 
-<h2>📊 EMR Extrator</h2>
-<p class="sub">Selecione a área e atribua os professores por blocos de questões.</p>
-
-<div class="field">
-  <label class="lbl">Grande Área Oficial</label>
-  <select id="ga">
-    <option value="">Selecione...</option>
-    <option value="Cirurgia">Cirurgia</option>
-    <option value="Clínica Médica">Clínica Médica</option>
-    <option value="Geral">Geral</option>
-    <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
-    <option value="Medicina Preventiva">Medicina Preventiva</option>
-    <option value="Pediatria">Pediatria</option>
-  </select>
+<!-- ═══ SPLASH ═══ -->
+<div id="splash">
+  <div class="splash-logo">EMR · Automação</div>
+  <div class="splash-title">Extrator de<br><span>Questões</span></div>
+  <div class="splash-sub">Importe questões de arquivos .pptx diretamente para a planilha.</div>
+  <button class="splash-btn" onclick="abrirApp()">
+    <span class="splash-icon">⚡</span>
+    INICIAR EXTRATOR
+  </button>
 </div>
 
-<div class="divider"></div>
+<!-- ═══ APP ═══ -->
+<div id="app">
 
-<div class="section-title">🎯 Filtro de Exportação (opcional)</div>
-<div class="filtro-box field">
-  <label class="lbl">Exportar apenas as questões:</label>
-  <input type="text" id="filtroExportar"
-         placeholder="Ex: 25  |  1-10  |  3, 7, 12-15, 25"
-         oninput="atualizarPreviewFiltro(this.value)">
-  <div class="filtro-hint">
-    Deixe vazio para exportar todas. Use vírgula e hífen para combinar:<br>
-    <strong style="color:#9ca3af">25</strong> → só a Q25 &nbsp;·&nbsp;
-    <strong style="color:#9ca3af">1-10</strong> → Q1 até Q10 &nbsp;·&nbsp;
-    <strong style="color:#9ca3af">3, 7, 20-25</strong> → Q3, Q7 e Q20 a Q25
+  <div class="app-header">
+    <span class="app-header-icon">📊</span>
+    <span class="app-header-title">EMR Extrator</span>
+    <button class="app-header-back" onclick="voltarSplash()">← Voltar</button>
   </div>
-  <div class="filtro-preview" id="filtroPreview"></div>
-</div>
 
-<div class="divider"></div>
+  <!-- Grande Área -->
+  <div class="field">
+    <label class="lbl">Grande Área Oficial</label>
+    <select id="ga">
+      <option value="">Selecione...</option>
+      <option value="Cirurgia">Cirurgia</option>
+      <option value="Clínica Médica">Clínica Médica</option>
+      <option value="Geral">Geral</option>
+      <option value="Ginecologia e Obstetrícia">Ginecologia e Obstetrícia</option>
+      <option value="Medicina Preventiva">Medicina Preventiva</option>
+      <option value="Pediatria">Pediatria</option>
+    </select>
+  </div>
 
-<div class="section-title">👨‍🏫 Atribuição de Professores</div>
-<div class="prof-list" id="profList"></div>
-<button class="add-prof-btn" onclick="adicionarProfessor()">＋ Adicionar Novo Bloco</button>
+  <div class="divider"></div>
 
-<datalist id="lista-professores">
-  <option value="Ana Beatriz"><option value="Amadeu Marinho"><option value="Amanda Truta"><option value="André Lafayette">
-  <option value="Arthur Régis"><option value="Bruna Holanda"><option value="Caio Atanasio"><option value="Caio Pares">
-  <option value="Camila Firme"><option value="Catarina Braga"><option value="Carlos Piscoya"><option value="Dahra Teles">
-  <option value="Débora Leite"><option value="Danilo de Holanda"><option value="Filipe Marinho"><option value="Francilberto Souza">
-  <option value="Gabriel Melo"><option value="Gabrielle Souza"><option value="George Carvalho"><option value="Henrique Nascimento">
-  <option value="Igor Melo"><option value="Jéssica Cesario"><option value="João Manoel"><option value="Juliana Amorim">
-  <option value="Lucas Reis"><option value="Mariana Muniz"><option value="Marcos Paixão"><option value="Mariana Silva">
-  <option value="Nathalia Almeida"><option value="Matheus Brandt"><option value="Mylena Medeiros"><option value="Rafael Viana">
-  <option value="Raphael Burlamaqui"><option value="Raphaella Leite"><option value="Rebecca Castelo Branco"><option value="Rhaissa Holanda">
-  <option value="Rodrigo Suassuna"><option value="Suzana Leite"><option value="Thais Rodrigues"><option value="Thiago Arruda">
-  <option value="Thiago Oliveira"><option value="Thiago Silva"><option value="Valeria Lafayette">
-</datalist>
+  <!-- Filtro -->
+  <div class="section-label">🎯 Filtro de Exportação</div>
+  <div class="filtro-box field">
+    <label class="lbl">Exportar apenas as questões</label>
+    <input type="text" id="filtroExportar"
+           placeholder="Ex: 25  |  1-10  |  3, 7, 12-15, 25"
+           oninput="atualizarPreviewFiltro(this.value)">
+    <div class="filtro-hint">
+      Deixe vazio para exportar todas.<br>
+      <strong style="color:#9ca3af">25</strong> → só a Q25 &nbsp;·&nbsp;
+      <strong style="color:#9ca3af">1-10</strong> → Q1 até Q10 &nbsp;·&nbsp;
+      <strong style="color:#9ca3af">3, 7, 20-25</strong> → combinado
+    </div>
+    <div class="filtro-preview" id="filtroPreview"></div>
+  </div>
 
-<div class="divider"></div>
+  <div class="divider"></div>
 
-<label class="upload-btn" id="uploadLabel">
-  <input type="file" id="fi" accept=".pptx">
-  <span style="font-size:24px">📂</span><br>
-  <span style="font-weight:600">Selecionar arquivo .pptx</span>
-</label>
+  <!-- Professores -->
+  <div class="section-label">👨‍🏫 Professores</div>
+  <div class="prof-list" id="profList"></div>
+  <button class="add-prof-btn" onclick="adicionarProfessor()">＋ Adicionar Bloco</button>
 
-<div class="finfo" id="finfo">
-  <span class="fname" id="fname"></span>
-  <span style="font-size:10px; color:#6b7280" id="fsize"></span>
-</div>
+  <datalist id="lista-professores">
+    <option value="Ana Beatriz"><option value="Amadeu Marinho"><option value="Amanda Truta"><option value="André Lafayette">
+    <option value="Arthur Régis"><option value="Bruna Holanda"><option value="Caio Atanasio"><option value="Caio Pares">
+    <option value="Camila Firme"><option value="Catarina Braga"><option value="Carlos Piscoya"><option value="Dahra Teles">
+    <option value="Débora Leite"><option value="Danilo de Holanda"><option value="Filipe Marinho"><option value="Francilberto Souza">
+    <option value="Gabriel Melo"><option value="Gabrielle Souza"><option value="George Carvalho"><option value="Henrique Nascimento">
+    <option value="Igor Melo"><option value="Jéssica Cesario"><option value="João Manoel"><option value="Juliana Amorim">
+    <option value="Lucas Reis"><option value="Mariana Muniz"><option value="Marcos Paixão"><option value="Mariana Silva">
+    <option value="Nathalia Almeida"><option value="Matheus Brandt"><option value="Mylena Medeiros"><option value="Rafael Viana">
+    <option value="Raphael Burlamaqui"><option value="Raphaella Leite"><option value="Rebecca Castelo Branco"><option value="Rhaissa Holanda">
+    <option value="Rodrigo Suassuna"><option value="Suzana Leite"><option value="Thais Rodrigues"><option value="Thiago Arruda">
+    <option value="Thiago Oliveira"><option value="Thiago Silva"><option value="Valeria Lafayette">
+  </datalist>
 
-<div class="err" id="err"></div>
-<div class="success" id="success"></div>
+  <div class="divider"></div>
 
-<div class="prog" id="prog">
-  <div style="font-size:11px; color:#9ca3af" id="plabel">Aguarde...</div>
-  <div class="pbar"><div class="pfill" id="pfill"></div></div>
-</div>
+  <!-- Upload -->
+  <div class="section-label">📂 Arquivo</div>
+  <label class="upload-label" id="uploadLabel">
+    <input type="file" id="fi" accept=".pptx" style="display:none">
+    <span class="upload-icon">📂</span>
+    <span class="upload-text">Selecionar arquivo .pptx</span>
+    <span class="upload-sub">Clique para escolher</span>
+  </label>
 
-<button class="btn bp" id="btnOk" disabled onclick="iniciarExtracao()">⚡ Iniciar Extração</button>
-<button class="btn bc" onclick="limparPlanilha()">🗑️ Limpar Planilha</button>
+  <div class="finfo" id="finfo">
+    <span class="fname" id="fname"></span>
+    <span class="fsize" id="fsize"></span>
+  </div>
+
+  <div class="err" id="err"></div>
+  <div class="success" id="success"></div>
+
+  <div class="prog" id="prog">
+    <div class="prog-label" id="plabel">Aguarde...</div>
+    <div class="pbar"><div class="pfill" id="pfill"></div></div>
+  </div>
+
+  <button class="btn-extract" id="btnOk" disabled onclick="iniciarExtracao()">⚡ Iniciar Extração</button>
+  <button class="btn-clear" onclick="limparPlanilha()">🗑️ Limpar Planilha</button>
+
+</div><!-- /#app -->
 
 <script>
-// ─── Inicialização do Office.js ──────────────────────────────────────────────
+// ─── Office.js ───────────────────────────────────────────────────────────────
 Office.onReady(function(info) {
-  // Add-in pronto para uso
+  // pronto
 });
+
+// ─── Splash / Navegação ───────────────────────────────────────────────────────
+function abrirApp() {
+  var app = document.getElementById('app');
+  app.classList.add('visible');
+  requestAnimationFrame(function() {
+    requestAnimationFrame(function() { app.classList.add('fade-in'); });
+  });
+  document.getElementById('splash').classList.add('hidden');
+}
+
+function voltarSplash() {
+  document.getElementById('app').classList.remove('fade-in');
+  setTimeout(function() {
+    document.getElementById('app').classList.remove('visible');
+    document.getElementById('splash').classList.remove('hidden');
+  }, 300);
+}
 
 // ─── Colunas ─────────────────────────────────────────────────────────────────
 var COLUNAS = [
@@ -192,16 +508,16 @@ function adicionarProfessor() {
   div.innerHTML =
     '<button class="prof-remove" onclick="removerProfessor(\'' + id + '\')">✕</button>' +
     '<div class="field" style="margin-bottom:8px">' +
-      '<label class="lbl">Range de Questões (ex: 1-10, 15)</label>' +
-      '<input type="text" class="range-geral" placeholder="ex: 1-10 ou deixe vazio para todas">' +
+      '<label class="lbl">Range de Questões</label>' +
+      '<input type="text" class="range-geral" placeholder="ex: 1-10 ou vazio para todas">' +
     '</div>' +
-    '<div class="assignment-grid">' +
-      '<div class="assignment-col">' +
-        '<span class="assignment-label">Prof. Comentário</span>' +
+    '<div class="prof-grid">' +
+      '<div>' +
+        '<div class="prof-col-label">Prof. Comentário</div>' +
         '<input type="text" class="prof-nome-com" list="lista-professores" placeholder="Nome...">' +
       '</div>' +
-      '<div class="assignment-col">' +
-        '<span class="assignment-label">Prof. Vídeo</span>' +
+      '<div>' +
+        '<div class="prof-col-label">Prof. Vídeo</div>' +
         '<input type="text" class="prof-nome-vid" list="lista-professores" placeholder="Nome...">' +
       '</div>' +
     '</div>';
@@ -232,13 +548,12 @@ function parseRange(str) {
   return nums;
 }
 
-// ─── Preview do filtro ────────────────────────────────────────────────────────
 function atualizarPreviewFiltro(val) {
   var preview = document.getElementById('filtroPreview');
   if (!val || !val.trim()) { preview.classList.remove('show'); return; }
   var nums = parseRange(val);
   if (!nums) { preview.classList.remove('show'); return; }
-  var lista = Object.keys(nums).map(Number).sort(function(a, b) { return a - b; });
+  var lista = Object.keys(nums).map(Number).sort(function(a,b){ return a-b; });
   if (lista.length === 0) { preview.classList.remove('show'); return; }
   preview.textContent = lista.length === 1
     ? '✔ Exportando apenas a questão ' + lista[0]
@@ -291,7 +606,7 @@ function getSlideOrder(arquivos) {
     var target = ridMap[rid] || '';
     if (target.indexOf('slides/slide') !== -1) slideFiles.push('ppt/' + target);
   }
-  slideFiles.sort(function(a, b) {
+  slideFiles.sort(function(a,b){
     return parseInt(a.match(/slide(\d+)/)[1]) - parseInt(b.match(/slide(\d+)/)[1]);
   });
   return slideFiles;
@@ -570,12 +885,10 @@ async function salvarQuestoes(questoes) {
       }
     });
 
-    // Congela primeira linha
-    aba.freezeRows(1);
+    // ✅ CORREÇÃO: freezePanes.freezeRows em vez de aba.freezeRows
+    aba.freezePanes.freezeRows(1);
 
-    // Ativa a aba
     aba.activate();
-
     await context.sync();
   });
 }
